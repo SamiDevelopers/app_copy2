@@ -1,0 +1,1224 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام إدارة ماكينات التصوير المتكامل</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+            font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .animate-slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        .loading {
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        
+        .tab-active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 6px rgba(102, 126, 234, 0.3);
+        }
+        
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-active { background: #d1fae5; color: #065f46; }
+        .status-maintenance { background: #fef3c7; color: #92400e; }
+        .status-broken { background: #fee2e2; color: #991b1b; }
+        .status-new { background: #fef3c7; color: #92400e; }
+        .status-assigned { background: #dbeafe; color: #1e40af; }
+        .status-in-progress { background: #e0e7ff; color: #4338ca; }
+        .status-completed { background: #d1fae5; color: #065f46; }
+        .status-closed { background: #f3f4f6; color: #374151; }
+        
+        .priority-high { background: #fee2e2; color: #991b1b; }
+        .priority-medium { background: #fed7aa; color: #9a3412; }
+        .priority-low { background: #e0e7ff; color: #3730a3; }
+        
+        input, select, textarea {
+            transition: all 0.2s ease;
+        }
+        
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border-left: 4px solid #667eea;
+        }
+        
+        .movement-in {
+            background: #d1fae5;
+            border-left: 4px solid #10b981;
+        }
+        
+        .movement-out {
+            background: #fee2e2;
+            border-left: 4px solid #ef4444;
+        }
+        
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="h-full">
+  <div id="app" class="w-full h-full bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 overflow-auto"><!-- Login Screen -->
+   <div id="loginScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md animate-slide-in">
+     <div class="text-center mb-8">
+      <div class="text-6xl mb-4">
+       🖨️
+      </div>
+      <h1 class="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent mb-2">نظام إدارة ماكينات التصوير</h1>
+      <p class="text-gray-600">ERP System - نظام متكامل</p>
+     </div>
+     <div class="space-y-4">
+      <div><label for="username" class="block text-sm font-semibold text-gray-700 mb-2">اسم المستخدم</label> <input type="text" id="username" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl" placeholder="أدخل اسم المستخدم">
+      </div>
+      <div><label for="password" class="block text-sm font-semibold text-gray-700 mb-2">كلمة المرور</label> <input type="password" id="password" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl" placeholder="أدخل كلمة المرور">
+      </div>
+      <div><label for="userType" class="block text-sm font-semibold text-gray-700 mb-2">نوع المستخدم</label> <select id="userType" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl"> <option value="admin">مدير النظام 👨‍💼</option> <option value="warehouse">مدير المخزن 🏭</option> <option value="engineer">مهندس صيانة 🧑‍🔧</option> <option value="secretary">سكرتير 💼</option> <option value="accountant">محاسب 📊</option> </select>
+      </div><button onclick="login()" class="w-full btn-primary text-white py-3 rounded-xl font-bold text-lg"> تسجيل الدخول 🚀 </button>
+     </div>
+    </div>
+   </div><!-- Main System -->
+   <div id="mainSystem" class="hidden min-h-screen"><!-- Header -->
+    <header class="bg-white shadow-lg no-print">
+     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between items-center py-4">
+       <div class="flex items-center space-x-4 space-x-reverse">
+        <div class="text-4xl">
+         🖨️
+        </div>
+        <div>
+         <h1 class="text-2xl font-bold text-gray-900" id="systemTitle">نظام إدارة ماكينات التصوير</h1>
+         <p id="currentUserInfo" class="text-sm text-gray-600"></p>
+        </div>
+       </div>
+       <div class="flex items-center gap-3">
+        <div id="notificationBell" class="relative cursor-pointer" onclick="showNotifications()">
+         <div class="text-3xl">
+          🔔
+         </div><span id="notificationCount" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center"></span>
+        </div><button onclick="logout()" class="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-xl font-semibold transition-all"> تسجيل الخروج 🚪 </button>
+       </div>
+      </div>
+     </div>
+    </header><!-- Navigation Tabs -->
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-10 shadow-sm no-print">
+     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex space-x-2 space-x-reverse overflow-x-auto py-2" id="tabsContainer"></div>
+     </div>
+    </nav><!-- Content Area -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+     <div id="contentArea"></div>
+    </main>
+   </div><!-- Toast Notification -->
+   <div id="toast" class="hidden fixed bottom-4 left-4 bg-white rounded-xl shadow-2xl p-4 z-50 animate-slide-in no-print">
+    <div class="flex items-center space-x-3 space-x-reverse">
+     <div id="toastIcon" class="text-3xl"></div>
+     <p id="toastMessage" class="font-semibold"></p>
+    </div>
+   </div><!-- Loading Overlay -->
+   <div id="loadingOverlay" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+    <div class="bg-white rounded-2xl p-8 text-center">
+     <div class="text-6xl mb-4 loading">
+      ⏳
+     </div>
+     <p class="text-xl font-bold text-gray-900">جاري المعالجة...</p>
+    </div>
+   </div>
+  </div>
+  <script>
+        // ===== Global State =====
+        let currentUser = null;
+        let currentTab = 'dashboard';
+        let allRecords = [];
+        
+        const defaultConfig = {
+            company_name: 'شركة ماكينات التصوير',
+            company_phone: '01xxxxxxxxx',
+            company_address: 'القاهرة، مصر',
+            primary_color: '#667eea'
+        };
+
+        // User Permissions
+        const userPermissions = {
+            admin: ['dashboard', 'inventory', 'movements', 'customers', 'machines', 'search', 'tickets', 'engineers', 'reports'],
+            warehouse: ['dashboard', 'inventory', 'movements', 'reports'],
+            engineer: ['dashboard', 'tickets', 'machines', 'search'],
+            secretary: ['dashboard', 'customers', 'tickets', 'machines'],
+            accountant: ['dashboard', 'reports', 'customers', 'search']
+        };
+
+        // ===== Data SDK Implementation =====
+        const dataHandler = {
+            onDataChanged(data) {
+                allRecords = data || [];
+                updateUI();
+            }
+        };
+
+        async function initializeDataSDK() {
+            if (window.dataSdk) {
+                const result = await window.dataSdk.init(dataHandler);
+                if (!result.isOk) {
+                    console.error('Failed to initialize Data SDK');
+                }
+            }
+        }
+
+        function updateUI() {
+            if (currentTab) {
+                renderCurrentTab();
+            }
+            updateNotificationCount();
+        }
+
+        // ===== Element SDK Implementation =====
+        async function initializeElementSDK() {
+            if (window.elementSdk) {
+                await window.elementSdk.init({
+                    defaultConfig: defaultConfig,
+                    onConfigChange: async (config) => {
+                        document.getElementById('systemTitle').textContent = config.company_name || defaultConfig.company_name;
+                    },
+                    mapToCapabilities: (config) => ({
+                        recolorables: [{
+                            get: () => config.primary_color || defaultConfig.primary_color,
+                            set: (value) => {
+                                if (window.elementSdk) {
+                                    window.elementSdk.setConfig({ primary_color: value });
+                                }
+                            }
+                        }],
+                        borderables: [],
+                        fontEditable: undefined,
+                        fontSizeable: undefined
+                    }),
+                    mapToEditPanelValues: (config) => new Map([
+                        ['company_name', config.company_name || defaultConfig.company_name],
+                        ['company_phone', config.company_phone || defaultConfig.company_phone],
+                        ['company_address', config.company_address || defaultConfig.company_address]
+                    ])
+                });
+            }
+        }
+
+        // ===== Utility Functions =====
+        function getRecordsByType(type) {
+            return allRecords.filter(r => r.type === type);
+        }
+
+        function getRecordById(id) {
+            return allRecords.find(r => r.id === id);
+        }
+
+        async function createRecord(record) {
+            if (allRecords.length >= 999) {
+                showToast('⚠️', 'تم الوصول للحد الأقصى (999 سجل)');
+                return false;
+            }
+            
+            showLoading();
+            const result = await window.dataSdk.create({
+                ...record,
+                id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+                created_at: new Date().toISOString(),
+                created_by: currentUser?.username || 'system'
+            });
+            hideLoading();
+            
+            if (result.isOk) {
+                showToast('✅', 'تم الحفظ بنجاح');
+                return true;
+            } else {
+                showToast('❌', 'حدث خطأ أثناء الحفظ');
+                return false;
+            }
+        }
+
+        async function updateRecord(record) {
+            showLoading();
+            const result = await window.dataSdk.update({
+                ...record,
+                updated_at: new Date().toISOString()
+            });
+            hideLoading();
+            
+            if (result.isOk) {
+                showToast('✅', 'تم التحديث بنجاح');
+                return true;
+            } else {
+                showToast('❌', 'حدث خطأ أثناء التحديث');
+                return false;
+            }
+        }
+
+        async function deleteRecord(record) {
+            showLoading();
+            const result = await window.dataSdk.delete(record);
+            hideLoading();
+            
+            if (result.isOk) {
+                showToast('✅', 'تم الحذف بنجاح');
+                return true;
+            } else {
+                showToast('❌', 'حدث خطأ أثناء الحذف');
+                return false;
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
+
+        function showToast(icon, message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastIcon').textContent = icon;
+            document.getElementById('toastMessage').textContent = message;
+            
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function closeModal() {
+            const modals = document.querySelectorAll('.modal-overlay');
+            modals.forEach(modal => modal.remove());
+        }
+
+        // ===== Login/Logout =====
+        async function login() {
+            const username = document.getElementById('username').value;
+            const userType = document.getElementById('userType').value;
+            
+            if (!username) {
+                showToast('⚠️', 'الرجاء إدخال اسم المستخدم');
+                return;
+            }
+            
+            currentUser = { username, userType };
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('mainSystem').classList.remove('hidden');
+            document.getElementById('currentUserInfo').textContent = `مرحباً ${username} (${getUserTypeLabel(userType)})`;
+            
+            await initializeDataSDK();
+            await initializeElementSDK();
+            renderTabs();
+            switchTab('dashboard');
+            showToast('✅', 'تم تسجيل الدخول بنجاح');
+        }
+
+        function logout() {
+            currentUser = null;
+            allRecords = [];
+            document.getElementById('mainSystem').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            showToast('👋', 'تم تسجيل الخروج');
+        }
+
+        function getUserTypeLabel(type) {
+            const labels = {
+                admin: 'مدير النظام',
+                warehouse: 'مدير المخزن',
+                engineer: 'مهندس صيانة',
+                secretary: 'سكرتير',
+                accountant: 'محاسب'
+            };
+            return labels[type] || type;
+        }
+
+        // ===== Tab Navigation =====
+        function renderTabs() {
+            const allowedTabs = userPermissions[currentUser.userType] || [];
+            const tabsContainer = document.getElementById('tabsContainer');
+            
+            const allTabs = [
+                { id: 'dashboard', label: '📊 لوحة التحكم' },
+                { id: 'machines', label: '🖨️ الماكينات' },
+                { id: 'inventory', label: '📦 المخزون' },
+                { id: 'movements', label: '🔄 حركة المخزون' },
+                { id: 'customers', label: '👥 العملاء' },
+                { id: 'tickets', label: '🛠️ البلاغات' },
+                { id: 'engineers', label: '👨‍🔧 المهندسين' },
+                { id: 'search', label: '🔍 البحث' },
+                { id: 'reports', label: '📈 التقارير' }
+            ];
+            
+            tabsContainer.innerHTML = allTabs
+                .filter(tab => allowedTabs.includes(tab.id))
+                .map(tab => `
+                    <button onclick="switchTab('${tab.id}')" class="tab-button px-6 py-3 rounded-xl font-semibold whitespace-nowrap transition-all" data-tab="${tab.id}">
+                        ${tab.label}
+                    </button>
+                `).join('');
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                if (btn.dataset.tab === tab) {
+                    btn.classList.add('tab-active');
+                    btn.classList.remove('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
+                } else {
+                    btn.classList.remove('tab-active');
+                    btn.classList.add('bg-gray-100', 'text-gray-700', 'hover:bg-gray-200');
+                }
+            });
+            renderCurrentTab();
+        }
+
+        function renderCurrentTab() {
+            const contentArea = document.getElementById('contentArea');
+            contentArea.innerHTML = '';
+            contentArea.classList.add('animate-fade-in');
+            
+            switch(currentTab) {
+                case 'dashboard':
+                    renderDashboard();
+                    break;
+                case 'machines':
+                    renderMachines();
+                    break;
+                case 'inventory':
+                    renderInventory();
+                    break;
+                case 'movements':
+                    renderMovements();
+                    break;
+                case 'customers':
+                    renderCustomers();
+                    break;
+                case 'tickets':
+                    renderTickets();
+                    break;
+                case 'engineers':
+                    renderEngineers();
+                    break;
+                case 'search':
+                    renderSearch();
+                    break;
+                case 'reports':
+                    renderReports();
+                    break;
+            }
+        }
+
+        // ===== Dashboard =====
+        function renderDashboard() {
+            const machines = getRecordsByType('machine');
+            const activeMachines = machines.filter(m => m.machine_status === 'active').length;
+            const maintenanceMachines = machines.filter(m => m.machine_status === 'maintenance').length;
+            const brokenMachines = machines.filter(m => m.machine_status === 'broken').length;
+            
+            const customers = getRecordsByType('customer');
+            const tickets = getRecordsByType('ticket');
+            const openTickets = tickets.filter(t => t.status !== 'completed' && t.status !== 'closed').length;
+            
+            const items = getRecordsByType('inventory_item');
+            const lowStockItems = items.filter(item => (item.current_stock || 0) <= (item.min_stock || 0));
+            
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <div class="bg-gradient-to-r from-purple-600 to-blue-600 text-white rounded-2xl p-8 shadow-2xl">
+                        <h2 class="text-4xl font-bold mb-2">مرحباً ${currentUser.username} 👋</h2>
+                        <p class="text-xl opacity-90">${getUserTypeLabel(currentUser.userType)} - لوحة التحكم الرئيسية</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="stat-card rounded-2xl p-6 card-hover cursor-pointer" onclick="switchTab('machines')">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-600 text-sm font-semibold">إجمالي الماكينات</p>
+                                    <p class="text-4xl font-bold text-blue-600 mt-2">${machines.length}</p>
+                                    <p class="text-xs text-gray-500 mt-1">نشط: ${activeMachines} | صيانة: ${maintenanceMachines}</p>
+                                </div>
+                                <div class="text-5xl">🖨️</div>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card rounded-2xl p-6 card-hover cursor-pointer" onclick="switchTab('customers')">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-600 text-sm font-semibold">العملاء النشطين</p>
+                                    <p class="text-4xl font-bold text-purple-600 mt-2">${customers.length}</p>
+                                </div>
+                                <div class="text-5xl">👥</div>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card rounded-2xl p-6 card-hover cursor-pointer ${openTickets > 0 ? 'border-orange-500 border-2' : ''}" onclick="switchTab('tickets')">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-600 text-sm font-semibold">البلاغات المفتوحة</p>
+                                    <p class="text-4xl font-bold text-orange-600 mt-2">${openTickets}</p>
+                                </div>
+                                <div class="text-5xl">🛠️</div>
+                            </div>
+                        </div>
+                        
+                        <div class="stat-card rounded-2xl p-6 card-hover ${lowStockItems.length > 0 ? 'border-red-500 border-2' : ''}">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-gray-600 text-sm font-semibold">مخزون منخفض</p>
+                                    <p class="text-4xl font-bold ${lowStockItems.length > 0 ? 'text-red-600' : 'text-green-600'} mt-2">${lowStockItems.length}</p>
+                                </div>
+                                <div class="text-5xl">${lowStockItems.length > 0 ? '⚠️' : '✅'}</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    ${brokenMachines > 0 ? `
+                        <div class="bg-red-50 border-2 border-red-300 rounded-2xl p-6">
+                            <h3 class="text-xl font-bold text-red-800 mb-4">⚠️ تنبيه: ماكينات متعطلة (${brokenMachines})</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                ${machines.filter(m => m.machine_status === 'broken').slice(0, 6).map(machine => `
+                                    <div class="bg-white p-4 rounded-xl border-2 border-red-200">
+                                        <p class="font-bold text-gray-900">${machine.machine_name}</p>
+                                        <p class="text-sm text-gray-600">رقم: ${machine.machine_serial}</p>
+                                        <p class="text-xs text-red-600 font-semibold mt-1">يحتاج صيانة عاجلة</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-2xl shadow-lg p-6">
+                            <h3 class="text-xl font-bold text-gray-900 mb-4">📊 توزيع الماكينات</h3>
+                            <div class="space-y-4">
+                                <div class="bg-green-50 border-2 border-green-200 p-4 rounded-xl">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-semibold text-gray-700">✅ نشطة</span>
+                                        <span class="text-3xl font-bold text-green-600">${activeMachines}</span>
+                                    </div>
+                                </div>
+                                <div class="bg-yellow-50 border-2 border-yellow-200 p-4 rounded-xl">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-semibold text-gray-700">🔧 تحت الصيانة</span>
+                                        <span class="text-3xl font-bold text-yellow-600">${maintenanceMachines}</span>
+                                    </div>
+                                </div>
+                                <div class="bg-red-50 border-2 border-red-200 p-4 rounded-xl">
+                                    <div class="flex justify-between items-center">
+                                        <span class="font-semibold text-gray-700">❌ متعطلة</span>
+                                        <span class="text-3xl font-bold text-red-600">${brokenMachines}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white rounded-2xl shadow-lg p-6">
+                            <h3 class="text-xl font-bold text-gray-900 mb-4">🛠️ آخر البلاغات</h3>
+                            <div class="space-y-3 max-h-64 overflow-y-auto">
+                                ${tickets.slice(-5).reverse().map(ticket => {
+                                    const machine = getRecordById(ticket.machine_id);
+                                    const customer = getRecordById(ticket.customer_id);
+                                    return `
+                                        <div class="p-3 rounded-lg border-2 border-gray-200">
+                                            <div class="flex justify-between items-start">
+                                                <div>
+                                                    <p class="font-bold text-gray-900">${machine?.machine_name || 'غير محدد'}</p>
+                                                    <p class="text-sm text-gray-600">${customer?.customer_name || 'غير محدد'}</p>
+                                                    <span class="status-badge status-${ticket.status} mt-1 inline-block">${getStatusLabel(ticket.status)}</span>
+                                                </div>
+                                                <span class="priority-badge priority-${ticket.priority}">${getPriorityLabel(ticket.priority)}</span>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('') || '<p class="text-gray-500 text-center py-8">لا توجد بلاغات</p>'}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ===== Machines Management =====
+        function renderMachines() {
+            const machines = getRecordsByType('machine');
+            const filterStatus = document.getElementById('machineFilterStatus')?.value || 'all';
+            
+            const filteredMachines = filterStatus === 'all' 
+                ? machines 
+                : machines.filter(m => m.machine_status === filterStatus);
+            
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-3xl font-bold text-gray-900">🖨️ إدارة الماكينات</h2>
+                        <button onclick="showAddMachineForm()" class="btn-primary text-white px-6 py-3 rounded-xl font-bold">
+                            ➕ تسجيل ماكينة جديدة
+                        </button>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl p-4 shadow">
+                        <label for="machineFilterStatus" class="block text-sm font-semibold text-gray-700 mb-2">تصفية حسب الحالة:</label>
+                        <select id="machineFilterStatus" onchange="renderMachines()" class="w-full md:w-64 px-4 py-2 border-2 border-gray-200 rounded-xl">
+                            <option value="all">الكل (${machines.length})</option>
+                            <option value="active">نشطة (${machines.filter(m => m.machine_status === 'active').length})</option>
+                            <option value="maintenance">تحت الصيانة (${machines.filter(m => m.machine_status === 'maintenance').length})</option>
+                            <option value="broken">متعطلة (${machines.filter(m => m.machine_status === 'broken').length})</option>
+                        </select>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        ${filteredMachines.map(machine => {
+                            const customer = getRecordById(machine.customer_id);
+                            const tickets = getRecordsByType('ticket').filter(t => t.machine_id === machine.id);
+                            const openTickets = tickets.filter(t => t.status !== 'completed' && t.status !== 'closed').length;
+                            
+                            return `
+                                <div class="bg-white rounded-2xl shadow-lg p-6 card-hover">
+                                    <div class="flex justify-between items-start mb-4">
+                                        <div class="flex-1">
+                                            <h3 class="text-xl font-bold text-gray-900">${machine.machine_name}</h3>
+                                            <p class="text-sm text-gray-500">${machine.machine_model || '-'}</p>
+                                            <p class="text-sm text-gray-600">S/N: ${machine.machine_serial}</p>
+                                        </div>
+                                        <span class="status-badge status-${machine.machine_status}">
+                                            ${machine.machine_status === 'active' ? '✅ نشط' : machine.machine_status === 'maintenance' ? '🔧 صيانة' : '❌ عطل'}
+                                        </span>
+                                    </div>
+                                    
+                                    <div class="bg-gray-50 p-3 rounded-xl mb-4 space-y-1">
+                                        <p class="text-sm text-gray-700">👤 ${customer?.customer_name || 'غير محدد'}</p>
+                                        <p class="text-sm text-gray-700">📍 ${machine.location || '-'}</p>
+                                        ${machine.last_maintenance ? `<p class="text-xs text-gray-500">آخر صيانة: ${new Date(machine.last_maintenance).toLocaleDateString('ar-EG')}</p>` : ''}
+                                    </div>
+                                    
+                                    ${openTickets > 0 ? `
+                                        <div class="bg-red-50 border border-red-200 p-2 rounded-lg mb-3 text-center">
+                                            <p class="text-sm font-bold text-red-700">⚠️ ${openTickets} بلاغ مفتوح</p>
+                                        </div>
+                                    ` : ''}
+                                    
+                                    <div class="flex gap-2">
+                                        <button onclick="viewMachineDetails('${machine.id}')" class="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg font-semibold text-sm transition-all">
+                                            👁️ عرض
+                                        </button>
+                                        <button onclick="editMachine('${machine.id}')" class="flex-1 bg-purple-500 hover:bg-purple-600 text-white py-2 rounded-lg font-semibold text-sm transition-all">
+                                            ✏️ تعديل
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('') || '<p class="text-gray-500 text-center py-8 col-span-3">لا توجد ماكينات - ابدأ بتسجيل الماكينات</p>'}
+                    </div>
+                </div>
+            `;
+            
+            if (filterStatus !== 'all') {
+                document.getElementById('machineFilterStatus').value = filterStatus;
+            }
+        }
+
+        async function showAddMachineForm() {
+            const customers = getRecordsByType('customer');
+            
+            const formHtml = `
+                <div class="fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4 overflow-y-auto">
+                    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl my-8 animate-slide-in">
+                        <div class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-4 rounded-t-2xl">
+                            <h3 class="text-2xl font-bold">🖨️ تسجيل ماكينة جديدة</h3>
+                        </div>
+                        <form onsubmit="saveMachine(event)" class="p-6 space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="machineName" class="block text-sm font-semibold text-gray-700 mb-2">اسم الماكينة *</label>
+                                    <input type="text" id="machineName" required class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl" placeholder="مثال: ريكو MP 2555">
+                                </div>
+                                
+                                <div>
+                                    <label for="machineSerial" class="block text-sm font-semibold text-gray-700 mb-2">الرقم التسلسلي *</label>
+                                    <input type="text" id="machineSerial" required class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl" placeholder="Serial Number">
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label for="machineModel" class="block text-sm font-semibold text-gray-700 mb-2">الموديل</label>
+                                <input type="text" id="machineModel" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl" placeholder="اختياري">
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="machineCustomer" class="block text-sm font-semibold text-gray-700 mb-2">العميل *</label>
+                                    <select id="machineCustomer" required class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl">
+                                        <option value="">اختر العميل</option>
+                                        ${customers.map(c => `<option value="${c.id}">${c.customer_name}</option>`).join('')}
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label for="machineStatus" class="block text-sm font-semibold text-gray-700 mb-2">الحالة *</label>
+                                    <select id="machineStatus" required class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl">
+                                        <option value="active">✅ نشط</option>
+                                        <option value="maintenance">🔧 تحت الصيانة</option>
+                                        <option value="broken">❌ عطل</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label for="machineLocation" class="block text-sm font-semibold text-gray-700 mb-2">الموقع</label>
+                                <input type="text" id="machineLocation" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl" placeholder="مثال: الطابق الأول - قسم المحاسبة">
+                            </div>
+                            
+                            <div>
+                                <label for="machineNotes" class="block text-sm font-semibold text-gray-700 mb-2">ملاحظات</label>
+                                <textarea id="machineNotes" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl" rows="2"></textarea>
+                            </div>
+                            
+                            <div class="flex gap-3 mt-6">
+                                <button type="submit" class="flex-1 btn-primary text-white py-3 rounded-xl font-bold">
+                                    💾 حفظ الماكينة
+                                </button>
+                                <button type="button" onclick="closeModal()" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-xl font-bold transition-all">
+                                    ❌ إلغاء
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', formHtml);
+        }
+
+        async function saveMachine(event) {
+            event.preventDefault();
+            
+            const newMachine = {
+                type: 'machine',
+                machine_name: document.getElementById('machineName').value,
+                machine_serial: document.getElementById('machineSerial').value,
+                machine_model: document.getElementById('machineModel').value,
+                customer_id: document.getElementById('machineCustomer').value,
+                machine_status: document.getElementById('machineStatus').value,
+                location: document.getElementById('machineLocation').value,
+                notes: document.getElementById('machineNotes').value,
+                last_maintenance: new Date().toISOString()
+            };
+            
+            const success = await createRecord(newMachine);
+            if (success) {
+                closeModal();
+            }
+        }
+
+        async function editMachine(machineId) {
+            const machine = getRecordById(machineId);
+            if (!machine) return;
+            
+            const customers = getRecordsByType('customer');
+            
+            const formHtml = `
+                <div class="fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4 overflow-y-auto">
+                    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl my-8 animate-slide-in">
+                        <div class="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-6 py-4 rounded-t-2xl">
+                            <h3 class="text-2xl font-bold">✏️ تعديل بيانات الماكينة</h3>
+                        </div>
+                        <form onsubmit="updateMachine(event, '${machineId}')" class="p-6 space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="editMachineName" class="block text-sm font-semibold text-gray-700 mb-2">اسم الماكينة *</label>
+                                    <input type="text" id="editMachineName" required class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl" value="${machine.machine_name}">
+                                </div>
+                                
+                                <div>
+                                    <label for="editMachineSerial" class="block text-sm font-semibold text-gray-700 mb-2">الرقم التسلسلي *</label>
+                                    <input type="text" id="editMachineSerial" required class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl" value="${machine.machine_serial}">
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label for="editMachineModel" class="block text-sm font-semibold text-gray-700 mb-2">الموديل</label>
+                                <input type="text" id="editMachineModel" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl" value="${machine.machine_model || ''}">
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="editMachineCustomer" class="block text-sm font-semibold text-gray-700 mb-2">العميل *</label>
+                                    <select id="editMachineCustomer" required class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl">
+                                        ${customers.map(c => `<option value="${c.id}" ${c.id === machine.customer_id ? 'selected' : ''}>${c.customer_name}</option>`).join('')}
+                                    </select>
+                                </div>
+                                
+                                <div>
+                                    <label for="editMachineStatus" class="block text-sm font-semibold text-gray-700 mb-2">الحالة *</label>
+                                    <select id="editMachineStatus" required class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl">
+                                        <option value="active" ${machine.machine_status === 'active' ? 'selected' : ''}>✅ نشط</option>
+                                        <option value="maintenance" ${machine.machine_status === 'maintenance' ? 'selected' : ''}>🔧 تحت الصيانة</option>
+                                        <option value="broken" ${machine.machine_status === 'broken' ? 'selected' : ''}>❌ عطل</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label for="editMachineLocation" class="block text-sm font-semibold text-gray-700 mb-2">الموقع</label>
+                                <input type="text" id="editMachineLocation" class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl" value="${machine.location || ''}">
+                            </div>
+                            
+                            <div class="flex gap-3 mt-6">
+                                <button type="submit" class="flex-1 btn-primary text-white py-3 rounded-xl font-bold">
+                                    💾 حفظ التعديلات
+                                </button>
+                                <button type="button" onclick="closeModal()" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-xl font-bold transition-all">
+                                    ❌ إلغاء
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', formHtml);
+        }
+
+        async function updateMachine(event, machineId) {
+            event.preventDefault();
+            
+            const machine = getRecordById(machineId);
+            if (!machine) return;
+            
+            const updatedMachine = {
+                ...machine,
+                machine_name: document.getElementById('editMachineName').value,
+                machine_serial: document.getElementById('editMachineSerial').value,
+                machine_model: document.getElementById('editMachineModel').value,
+                customer_id: document.getElementById('editMachineCustomer').value,
+                machine_status: document.getElementById('editMachineStatus').value,
+                location: document.getElementById('editMachineLocation').value
+            };
+            
+            const success = await updateRecord(updatedMachine);
+            if (success) {
+                closeModal();
+            }
+        }
+
+        function viewMachineDetails(machineId) {
+            const machine = getRecordById(machineId);
+            if (!machine) return;
+            
+            const customer = getRecordById(machine.customer_id);
+            const tickets = getRecordsByType('ticket').filter(t => t.machine_id === machineId);
+            
+            const modalHtml = `
+                <div class="fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4 overflow-y-auto">
+                    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl my-8 animate-slide-in">
+                        <div class="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-4 rounded-t-2xl">
+                            <h3 class="text-2xl font-bold">🖨️ ${machine.machine_name}</h3>
+                            <p class="text-sm opacity-90">S/N: ${machine.machine_serial}</p>
+                        </div>
+                        <div class="p-6 space-y-6">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="bg-blue-50 p-4 rounded-xl text-center">
+                                    <p class="text-sm text-gray-600">الحالة</p>
+                                    <p class="text-2xl font-bold mt-2">
+                                        ${machine.machine_status === 'active' ? '✅ نشط' : machine.machine_status === 'maintenance' ? '🔧 صيانة' : '❌ عطل'}
+                                    </p>
+                                </div>
+                                <div class="bg-purple-50 p-4 rounded-xl text-center">
+                                    <p class="text-sm text-gray-600">العميل</p>
+                                    <p class="text-lg font-bold mt-2">${customer?.customer_name || 'غير محدد'}</p>
+                                </div>
+                                <div class="bg-green-50 p-4 rounded-xl text-center">
+                                    <p class="text-sm text-gray-600">إجمالي البلاغات</p>
+                                    <p class="text-3xl font-bold text-green-600 mt-2">${tickets.length}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="bg-gray-50 p-4 rounded-xl">
+                                <h4 class="font-bold text-gray-900 mb-2">📋 معلومات إضافية</h4>
+                                <div class="grid grid-cols-2 gap-2 text-sm">
+                                    <p class="text-gray-700">الموديل: <span class="font-semibold">${machine.machine_model || '-'}</span></p>
+                                    <p class="text-gray-700">الموقع: <span class="font-semibold">${machine.location || '-'}</span></p>
+                                    <p class="text-gray-700 col-span-2">آخر صيانة: <span class="font-semibold">${machine.last_maintenance ? new Date(machine.last_maintenance).toLocaleDateString('ar-EG') : 'غير محدد'}</span></p>
+                                </div>
+                            </div>
+                            
+                            <div class="max-h-64 overflow-y-auto">
+                                <h4 class="font-bold text-gray-900 mb-3 sticky top-0 bg-white py-2">🛠️ سجل البلاغات (${tickets.length})</h4>
+                                <div class="space-y-2">
+                                    ${tickets.slice().reverse().map(ticket => `
+                                        <div class="p-3 rounded-lg border-2 border-gray-200">
+                                            <div class="flex justify-between items-start">
+                                                <div>
+                                                    <p class="font-bold text-gray-900">${ticket.description || 'بلاغ'}</p>
+                                                    <span class="status-badge status-${ticket.status} mt-1 inline-block">${getStatusLabel(ticket.status)}</span>
+                                                </div>
+                                                <div class="text-right">
+                                                    <span class="priority-badge priority-${ticket.priority}">${getPriorityLabel(ticket.priority)}</span>
+                                                    <p class="text-xs text-gray-500 mt-1">${new Date(ticket.created_at).toLocaleDateString('ar-EG')}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `).join('') || '<p class="text-gray-500 text-center py-4">لا توجد بلاغات</p>'}
+                                </div>
+                            </div>
+                            
+                            <button onclick="closeModal()" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-xl font-bold transition-all">
+                                إغلاق
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+        }
+
+        // ===== Inventory (Keep existing) =====
+        function renderInventory() {
+            const items = getRecordsByType('inventory_item');
+            
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-3xl font-bold text-gray-900">📦 إدارة المخزون</h2>
+                        <button onclick="showAddInventoryItemForm()" class="btn-primary text-white px-6 py-3 rounded-xl font-bold">
+                            ➕ صنف جديد
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        ${items.map(item => `
+                            <div class="bg-white rounded-2xl shadow-lg p-6 card-hover">
+                                <h3 class="text-xl font-bold text-gray-900 mb-2">${item.item_name}</h3>
+                                <div class="bg-blue-50 p-4 rounded-xl text-center">
+                                    <p class="text-4xl font-bold text-blue-600">${item.current_stock || 0}</p>
+                                    <p class="text-xs text-gray-500 mt-1">الحد الأدنى: ${item.min_stock || 0}</p>
+                                </div>
+                            </div>
+                        `).join('') || '<p class="text-gray-500 text-center py-8 col-span-3">لا توجد أصناف</p>'}
+                    </div>
+                </div>
+            `;
+        }
+
+        function showAddInventoryItemForm() {
+            showToast('ℹ️', 'قسم المخزون - قريباً');
+        }
+
+        // ===== Movements (Keep existing) =====
+        function renderMovements() {
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <h2 class="text-3xl font-bold text-gray-900">🔄 حركة المخزون</h2>
+                    <div class="bg-white rounded-2xl shadow-lg p-6">
+                        <p class="text-gray-500 text-center py-8">قسم حركة المخزون</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ===== Customers (Keep existing) =====
+        function renderCustomers() {
+            const customers = getRecordsByType('customer');
+            
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-3xl font-bold text-gray-900">👥 إدارة العملاء</h2>
+                        <button onclick="showAddCustomerForm()" class="btn-primary text-white px-6 py-3 rounded-xl font-bold">
+                            ➕ عميل جديد
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        ${customers.map(customer => `
+                            <div class="bg-white rounded-2xl shadow-lg p-6 card-hover">
+                                <h3 class="text-xl font-bold text-gray-900">${customer.customer_name}</h3>
+                                <p class="text-gray-600">📞 ${customer.phone || '-'}</p>
+                                <p class="text-gray-600">📍 ${customer.area || '-'}</p>
+                            </div>
+                        `).join('') || '<p class="text-gray-500 text-center py-8 col-span-3">لا يوجد عملاء</p>'}
+                    </div>
+                </div>
+            `;
+        }
+
+        function showAddCustomerForm() {
+            showToast('ℹ️', 'قسم العملاء - قريباً');
+        }
+
+        // ===== Tickets =====
+        function renderTickets() {
+            const tickets = getRecordsByType('ticket');
+            const machines = getRecordsByType('machine');
+            
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-3xl font-bold text-gray-900">🛠️ إدارة البلاغات والصيانة</h2>
+                        <button onclick="showAddTicketForm()" class="btn-primary text-white px-6 py-3 rounded-xl font-bold">
+                            ➕ بلاغ جديد
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="bg-yellow-50 border-2 border-yellow-200 p-4 rounded-xl text-center">
+                            <p class="text-sm text-gray-600">جديد</p>
+                            <p class="text-3xl font-bold text-yellow-600">${tickets.filter(t => t.status === 'new').length}</p>
+                        </div>
+                        <div class="bg-blue-50 border-2 border-blue-200 p-4 rounded-xl text-center">
+                            <p class="text-sm text-gray-600">قيد الإصلاح</p>
+                            <p class="text-3xl font-bold text-blue-600">${tickets.filter(t => t.status === 'in-progress').length}</p>
+                        </div>
+                        <div class="bg-green-50 border-2 border-green-200 p-4 rounded-xl text-center">
+                            <p class="text-sm text-gray-600">تم الإصلاح</p>
+                            <p class="text-3xl font-bold text-green-600">${tickets.filter(t => t.status === 'completed').length}</p>
+                        </div>
+                        <div class="bg-gray-50 border-2 border-gray-200 p-4 rounded-xl text-center">
+                            <p class="text-sm text-gray-600">مغلق</p>
+                            <p class="text-3xl font-bold text-gray-600">${tickets.filter(t => t.status === 'closed').length}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-2xl shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4">📋 قائمة البلاغات (${tickets.length})</h3>
+                        <div class="space-y-3">
+                            ${tickets.slice().reverse().map(ticket => {
+                                const machine = getRecordById(ticket.machine_id);
+                                const customer = getRecordById(ticket.customer_id);
+                                const engineer = getRecordById(ticket.engineer_id);
+                                
+                                return `
+                                    <div class="p-4 rounded-xl border-2 border-gray-200 hover:shadow-lg transition-all">
+                                        <div class="flex justify-between items-start mb-2">
+                                            <div class="flex-1">
+                                                <h4 class="font-bold text-gray-900">${machine?.machine_name || 'ماكينة غير محددة'}</h4>
+                                                <p class="text-sm text-gray-600">${customer?.customer_name || 'عميل غير محدد'}</p>
+                                                <p class="text-sm text-gray-700 mt-1">${ticket.description || 'لا يوجد وصف'}</p>
+                                                ${engineer ? `<p class="text-xs text-gray-500 mt-1">👨‍🔧 ${engineer.engineer_name}</p>` : ''}
+                                            </div>
+                                            <div class="text-right">
+                                                <span class="priority-badge priority-${ticket.priority}">${getPriorityLabel(ticket.priority)}</span>
+                                                <span class="status-badge status-${ticket.status} block mt-2">${getStatusLabel(ticket.status)}</span>
+                                                <p class="text-xs text-gray-500 mt-2">${new Date(ticket.created_at).toLocaleDateString('ar-EG')}</p>
+                                            </div>
+                                        </div>
+                                        <div class="flex gap-2 mt-3">
+                                            <button onclick="updateTicketStatus('${ticket.id}')" class="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg text-sm font-semibold transition-all">
+                                                🔄 تحديث
+                                            </button>
+                                            <button onclick="viewTicketDetails('${ticket.id}')" class="flex-1 bg-purple-500 hover:bg-purple-600 text-white py-2 rounded-lg text-sm font-semibold transition-all">
+                                                👁️ عرض
+                                            </button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('') || '<p class="text-gray-500 text-center py-8">لا توجد بلاغات</p>'}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function showAddTicketForm() {
+            showToast('ℹ️', 'إضافة بلاغ - قريباً');
+        }
+
+        function updateTicketStatus(ticketId) {
+            showToast('ℹ️', 'تحديث الحالة - قريباً');
+        }
+
+        function viewTicketDetails(ticketId) {
+            showToast('ℹ️', 'عرض التفاصيل - قريباً');
+        }
+
+        // ===== Engineers =====
+        function renderEngineers() {
+            const engineers = getRecordsByType('engineer');
+            
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <h2 class="text-3xl font-bold text-gray-900">👨‍🔧 إدارة المهندسين</h2>
+                    <div class="bg-white rounded-2xl shadow-lg p-6">
+                        <p class="text-gray-500 text-center py-8">قسم المهندسين - ${engineers.length} مهندس</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ===== Search =====
+        function renderSearch() {
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <h2 class="text-3xl font-bold text-gray-900">🔍 البحث المتقدم</h2>
+                    <div class="bg-white rounded-2xl shadow-lg p-6">
+                        <p class="text-gray-500 text-center py-8">قسم البحث المتقدم</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ===== Reports =====
+        function renderReports() {
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <h2 class="text-3xl font-bold text-gray-900">📈 التقارير</h2>
+                    <div class="bg-white rounded-2xl shadow-lg p-6">
+                        <p class="text-gray-500 text-center py-8">قسم التقارير</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ===== Helper Functions =====
+        function getStatusLabel(status) {
+            const labels = {
+                new: 'جديد',
+                assigned: 'معيّن',
+                'in-progress': 'قيد الإصلاح',
+                completed: 'تم الإصلاح',
+                closed: 'مغلق'
+            };
+            return labels[status] || status;
+        }
+
+        function getPriorityLabel(priority) {
+            const labels = {
+                high: 'عاجل',
+                medium: 'متوسط',
+                low: 'عادي'
+            };
+            return labels[priority] || priority;
+        }
+
+        // ===== Notifications =====
+        function updateNotificationCount() {
+            const machines = getRecordsByType('machine');
+            const brokenMachines = machines.filter(m => m.machine_status === 'broken').length;
+            const lowStock = getRecordsByType('inventory_item').filter(item => 
+                (item.current_stock || 0) <= (item.min_stock || 0)
+            ).length;
+            
+            const total = brokenMachines + lowStock;
+            const notificationCount = document.getElementById('notificationCount');
+            
+            if (total > 0) {
+                notificationCount.textContent = total;
+                notificationCount.classList.remove('hidden');
+            } else {
+                notificationCount.classList.add('hidden');
+            }
+        }
+
+        function showNotifications() {
+            const machines = getRecordsByType('machine');
+            const brokenMachines = machines.filter(m => m.machine_status === 'broken');
+            
+            const modalHtml = `
+                <div class="fixed inset-0 modal-overlay z-50 flex items-center justify-center p-4 overflow-y-auto">
+                    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl my-8 animate-slide-in">
+                        <div class="bg-gradient-to-r from-yellow-500 to-orange-500 text-white px-6 py-4 rounded-t-2xl">
+                            <h3 class="text-2xl font-bold">🔔 الإشعارات</h3>
+                        </div>
+                        <div class="p-6 space-y-4">
+                            ${brokenMachines.length > 0 ? `
+                                <div class="bg-red-50 border-2 border-red-200 rounded-xl p-4">
+                                    <h4 class="font-bold text-red-800 mb-3">⚠️ ماكينات متعطلة (${brokenMachines.length})</h4>
+                                    <div class="space-y-2">
+                                        ${brokenMachines.map(machine => `
+                                            <div class="bg-white p-3 rounded-lg">
+                                                <p class="font-semibold text-gray-900">${machine.machine_name}</p>
+                                                <p class="text-sm text-gray-600">S/N: ${machine.machine_serial}</p>
+                                            </div>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            ` : `
+                                <div class="text-center py-8 text-gray-500">
+                                    <div class="text-5xl mb-3">✅</div>
+                                    <p class="font-semibold">لا توجد إشعارات جديدة</p>
+                                </div>
+                            `}
+                        </div>
+                        <div class="px-6 pb-6">
+                            <button onclick="closeModal()" class="w-full bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-xl font-bold transition-all">
+                                إغلاق
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+        }
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e18607ee341e19a',t:'MTc3NDM4MzYzMS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
